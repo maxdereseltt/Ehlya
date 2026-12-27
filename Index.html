@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Für Ehlya</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: radial-gradient(circle at center, #2a0a18 0%, #0d0208 100%);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: 18px;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    .heart-stage {
+      position: relative;
+      width: min(92vw, 520px);
+      height: min(92vw, 520px);
+    }
+
+    #heart-letters {
+      position: relative;
+      width: 100%;
+      height: 100%;
+    }
+
+    .letter {
+      position: absolute;
+      left: 0;
+      top: 0;
+      color: #ff4d7d;
+      font-weight: 700;
+      font-size: clamp(11px, 2.6vw, 16px);
+      letter-spacing: 0.5px;
+      text-shadow: 0 0 8px rgba(255, 77, 125, 0.8), 0 0 18px rgba(255, 77, 125, 0.4);
+      transform: translate(-50%, -50%) scale(0);
+      opacity: 0;
+      transition: transform 0.25s ease-out, opacity 0.25s ease-out;
+      user-select: none;
+      pointer-events: none;
+    }
+
+    .letter.visible {
+      transform: translate(-50%, -50%) scale(1);
+      opacity: 1;
+    }
+
+    /* Klickfläche genau in der Mitte des Herzens */
+    #heart-center-btn {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 58%;
+      height: 55%;
+      border-radius: 50%;
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      z-index: 10;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .love-note {
+      color: #ff9cb8;
+      font-size: clamp(14px, 3.6vw, 18px);
+      font-weight: 600;
+      letter-spacing: 0.4px;
+      text-align: center;
+      text-shadow: 0 0 14px rgba(255, 77, 125, 0.45);
+      padding: 0 16px;
+    }
+
+    /* Briefpapier-Overlay */
+    #paper-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(13, 2, 8, 0.78);
+      backdrop-filter: blur(4px);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 18px;
+      z-index: 30;
+      opacity: 1;
+      transition: opacity 0.4s ease;
+    }
+
+    #paper-overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .paper-sheet {
+      position: relative;
+      width: min(94vw, 560px);
+      max-height: 84vh;
+      overflow-y: auto;
+      background-color: #fdf8ef;
+      background-image: linear-gradient(to bottom, transparent 27px, rgba(210, 195, 175, 0.45) 28px);
+      background-size: 100% 28px;
+      color: #2f2320;
+      border-radius: 10px;
+      padding: 32px 26px 28px 34px;
+      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.55), inset 0 0 35px rgba(185, 155, 120, 0.16);
+      border: 1px solid #e6dac6;
+      transform: scale(1) translateY(0);
+      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    #paper-overlay.hidden .paper-sheet {
+      transform: scale(0.88) translateY(20px);
+    }
+
+    /* Feine rote Randlinie wie bei Schreibpapier */
+    .paper-sheet::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 20px;
+      width: 1px;
+      background: rgba(219, 102, 122, 0.35);
+    }
+
+    #typed-story {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(15px, 3.8vw, 17.5px);
+      line-height: 28px;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+      min-height: 160px;
+    }
+
+    /* Blinkender Schreib-Cursor */
+    .cursor {
+      display: inline-block;
+      width: 2px;
+      height: 1.05em;
+      background: #c43c5e;
+      margin-left: 2px;
+      vertical-align: -2px;
+      animation: blink 0.8s infinite;
+    }
+
+    @keyframes blink {
+      0%, 50% { opacity: 1; }
+      51%, 100% { opacity: 0; }
+    }
+
+    .close-btn {
+      display: block;
+      margin: 24px auto 0;
+      background: #c43c5e;
+      color: #fff;
+      border: none;
+      border-radius: 999px;
+      padding: 9px 22px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(196, 60, 94, 0.35);
+      transition: transform 0.15s ease, background 0.2s ease;
+    }
+
+    .close-btn:active {
+      transform: scale(0.96);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="heart-stage">
+    <div id="heart-letters"></div>
+    <button id="heart-center-btn" aria-label="Brief öffnen"></button>
+  </div>
+
+  <p class="love-note">Tipp in die Mitte des Herzens.</p>
+
+  <!-- Blatt Papier mit Tipp-Animation -->
+  <div id="paper-overlay" class="hidden">
+    <div class="paper-sheet" id="paper-sheet">
+      <div id="typed-story"></div>
+      <button class="close-btn" id="close-paper-btn">Schließen</button>
+    </div>
+  </div>
+
+  <script>
+    const container = document.getElementById("heart-letters");
+    const centerBtn = document.getElementById("heart-center-btn");
+    const paperOverlay = document.getElementById("paper-overlay");
+    const paperSheet = document.getElementById("paper-sheet");
+    const typedStory = document.getElementById("typed-story");
+    const closePaperBtn = document.getElementById("close-paper-btn");
+
+    // --- 1. HERZ AUS "Ehlya " ---
+    const word = "Ehlya ";
+    const totalLetters = 114;
+    const heartDelay = 55;
+    const spans = [];
+
+    for (let i = 0; i < totalLetters; i++) {
+      const t = (Math.PI * 2 * i) / totalLetters;
+      const x = 16 * Math.pow(Math.sin(t), 3);
+      const y = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
+
+      const leftPercent = 50 + x * 2.7;
+      const topPercent = 48 + y * 2.7;
+
+      const span = document.createElement("span");
+      span.className = "letter";
+      span.textContent = word[i % word.length];
+      span.style.left = `${leftPercent}%`;
+      span.style.top = `${topPercent}%`;
+
+      container.appendChild(span);
+      spans.push(span);
+    }
+
+    let heartIndex = 0;
+    function drawHeart() {
+      if (heartIndex < spans.length) {
+        spans[heartIndex].classList.add("visible");
+        heartIndex++;
+        setTimeout(drawHeart, heartDelay);
+      }
+    }
+    drawHeart();
+
+    // --- 2. BRIEF-TEXT BUCHSTABE FÜR BUCHSTABE ---
+    const storyText = `❤️ Unsere Geschichte
+
+Manchmal begegnet man einem Menschen und merkt irgendwann, dass er etwas ganz Besonderes ist.
+
+Seit du in meinem Leben bist, haben viele Dinge eine andere Bedeutung bekommen. Du schaffst es, mich selbst an schlechten Tagen zum Lächeln zu bringen. Mit deinem Humor, deiner Art und deiner Persönlichkeit machst du jeden Tag ein bisschen schöner.
+
+Ich liebe die kleinen Momente mit dir, unsere Gespräche, unser gemeinsames Lachen und einfach die Zeit, die wir miteinander verbringen dürfen.
+
+Du bist für mich nicht einfach irgendein Mensch. Du bist die Person, mit der ich meine schönsten Erinnerungen sammeln möchte. Ich weiß, dass nicht immer alles perfekt sein wird, aber ich möchte mit dir durch schöne und schwierige Zeiten gehen.
+
+Ich möchte noch so viele Erinnerungen mit dir schaffen, so viele Momente erleben und so viel gemeinsam lachen.
+
+Danke, dass es dich gibt. Danke, dass du du bist.
+
+Ich bin unglaublich froh, dich an meiner Seite zu haben.
+
+Du und ich. Unsere Geschichte. Und hoffentlich noch unendlich viele Kapitel. ❤️`;
+
+    const typingSpeed = 38; // Angenehme Geschwindigkeit in ms pro Buchstabe
+    let typingTimer = null;
+    let charIndex = 0;
+
+    function startTyping() {
+      clearTimeout(typingTimer);
+      charIndex = 0;
+      typedStory.textContent = "";
+
+      const cursor = document.createElement("span");
+      cursor.className = "cursor";
+      const textNode = document.createTextNode("");
+      typedStory.appendChild(textNode);
+      typedStory.appendChild(cursor);
+
+      function typeNext() {
+        if (charIndex < storyText.length) {
+          const char = storyText[charIndex];
+          textNode.nodeValue += char;
+          charIndex++;
+
+          // Sanft mitscrollen, falls der Text länger als das Blatt ist
+          paperSheet.scrollTop = paperSheet.scrollHeight;
+
+          // Kleine natürliche Pause bei Punkt/Zeilenumbruch
+          let pause = typingSpeed;
+          if (char === "." || char === "\n") pause = 180;
+          else if (char === ",") pause = 110;
+
+          typingTimer = setTimeout(typeNext, pause);
+        }
+      }
+
+      typeNext();
+    }
+
+    centerBtn.addEventListener("click", () => {
+      paperOverlay.classList.remove("hidden");
+      startTyping();
+    });
+
+    closePaperBtn.addEventListener("click", () => {
+      paperOverlay.classList.add("hidden");
+      clearTimeout(typingTimer);
+    });
+
+    paperOverlay.addEventListener("click", (e) => {
+      if (e.target === paperOverlay) {
+        paperOverlay.classList.add("hidden");
+        clearTimeout(typingTimer);
+      }
+    });
+  </script>
+</body>
+</html>
